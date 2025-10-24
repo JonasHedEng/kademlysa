@@ -86,15 +86,22 @@ fn collect_adjacent_contacts(
     }
   }
 
+  let earlier_index = bucket_index - bucket_index_offset
+  let later_index = bucket_index + bucket_index_offset
+  let bucket_indices_are_out_of_bounds =
+    bool.and(earlier_index < 0, later_index >= dict.size(routing_table.buckets))
+
+  let collect_candidates = fn() {
+    contact_candidates |> list.sort(contact.compare) |> list.take(count)
+  }
+
   case list.length(contact_candidates) {
-    num_candidates if num_candidates >= count -> {
-      contact_candidates |> list.sort(contact.compare) |> list.take(count)
-    }
+    num_candidates if num_candidates >= count -> collect_candidates()
+    _ if bucket_indices_are_out_of_bounds -> collect_candidates()
+
     _ -> {
-      let earlier_contacts =
-        get_distanced_contacts(bucket_index - bucket_index_offset)
-      let later_contacts =
-        get_distanced_contacts(bucket_index + bucket_index_offset)
+      let earlier_contacts = get_distanced_contacts(earlier_index)
+      let later_contacts = get_distanced_contacts(later_index)
 
       let contact_candidates =
         [contact_candidates, earlier_contacts, later_contacts] |> list.flatten
@@ -110,49 +117,6 @@ fn collect_adjacent_contacts(
     }
   }
 }
-
-// pub fn find_closest_contacts(&self, target: ID, count: usize) -> Vec<Contact> {
-
-//     // Lambda for compressing the comparison
-//     let comparison = | bi: usize, i: usize, cl: usize, c: usize | -> bool {
-//         (bi as isize - i as isize >= 0 || bi + i < BUCKET_SIZE*8) && cl < c
-//     };
-
-//     let mut i = 0usize;
-//     loop {
-//         i += 1;
-
-//         if !comparison(bucket_index, i, candidates.len(), count) {
-//             break;
-//         }
-
-//         if bucket_index as isize - i as isize >= 0 {
-//             bucket = self.buckets[bucket_index-i].clone();
-//             bucket.set_contact_distance_to(target);
-//             for c in bucket {
-//                 candidates.push(*c.clone());
-//             }
-//         }
-
-//         if bucket_index+i < BUCKET_SIZE*8 {
-//             bucket = self.buckets[bucket_index+i].clone();
-//             bucket.set_contact_distance_to(target);
-//             for c in bucket {
-//                 candidates.push(*c.clone());
-//             }
-//         }
-//     }
-
-//     if candidates.len() > 1 {
-//         candidates.sort();
-//     }
-
-//     if count > candidates.len(){
-//         count = candidates.len();
-//     }
-
-//     return candidates.get_contacts(count);
-// }
 
 fn calculate_bucket_index(routing_table: RoutingTable, other_id: Id) -> Int {
   let distance = id.distance_to(other_id, routing_table.me.id)
