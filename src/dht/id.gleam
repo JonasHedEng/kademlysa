@@ -1,8 +1,10 @@
 import gleam/bit_array
+import gleam/bool
 import gleam/crypto
 import gleam/int
 import gleam/list
 import gleam/order.{type Order}
+import gleam/result
 import gleam/string
 
 const id_length = 20
@@ -11,9 +13,21 @@ pub opaque type Id {
   Id(hash: BitArray)
 }
 
-pub fn from_string(str: String) {
-  let hash = crypto.hash(crypto.Sha1, bit_array.from_string(str))
-  Id(hash:)
+pub fn from_hash(hash: BitArray) -> Result(Id, Nil) {
+  case hash {
+    <<_bytes:bytes-size(id_length)>> -> Ok(Id(hash:))
+    _ -> Error(Nil)
+  }
+}
+
+/// Expects a 20 byte hex encoded string (length 40)
+///
+/// ```gleam
+/// let assert Ok(id) = parse_hashed("0102030405060708090A0B0C0D0E0F1011121314")
+/// ```
+pub fn parse_hashed(hash: String) -> Result(Id, Nil) {
+  use <- bool.guard(string.length(hash) != 2 * id_length, Error(Nil))
+  bit_array.base16_decode(hash) |> result.try(from_hash)
 }
 
 pub fn new_random_id() {

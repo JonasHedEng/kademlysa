@@ -6,15 +6,13 @@ import gleam/dict.{type Dict}
 import gleam/list
 import gleam/result
 
-pub type RoutingTable {
+const number_of_buckets = 160
+
+pub opaque type RoutingTable {
   RoutingTable(me: Contact, buckets: Dict(Int, Bucket))
 }
 
-pub fn new(
-  me: Contact,
-  number_of_buckets number_of_buckets: Int,
-  bucket_size bucket_size: Int,
-) -> RoutingTable {
+pub fn new(me: Contact, bucket_size bucket_size: Int) -> RoutingTable {
   let buckets =
     list.range(0, to: number_of_buckets - 1)
     |> list.map(fn(bucket_index) { #(bucket_index, bucket.new(bucket_size:)) })
@@ -89,7 +87,7 @@ fn collect_adjacent_contacts(
   let earlier_index = bucket_index - bucket_index_offset
   let later_index = bucket_index + bucket_index_offset
   let bucket_indices_are_out_of_bounds =
-    bool.and(earlier_index < 0, later_index >= dict.size(routing_table.buckets))
+    bool.and(earlier_index < 0, later_index >= number_of_buckets)
 
   let collect_candidates = fn() {
     contact_candidates |> list.sort(contact.compare) |> list.take(count)

@@ -42,7 +42,6 @@ pub fn remove_contact(bucket: Bucket, id: Id) -> Bucket {
 
 pub fn set_contact_distance(bucket: Bucket, to target: Id) {
   let contacts = list.map(bucket.contacts, contact.set_distance(_, target))
-
   Bucket(contacts:, max_size: bucket.max_size)
 }
 
