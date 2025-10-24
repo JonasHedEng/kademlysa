@@ -1,0 +1,85 @@
+import gleam/bit_array
+import gleam/crypto
+import gleam/int
+import gleam/list
+import gleam/order.{type Order}
+import gleam/string
+
+const id_length = 20
+
+pub opaque type Id {
+  Id(hash: BitArray)
+}
+
+pub fn from_string(str: String) {
+  let hash = crypto.hash(crypto.Sha1, bit_array.from_string(str))
+  Id(hash:)
+}
+
+pub fn new_random_id() {
+  let bytes = crypto.strong_random_bytes(id_length)
+  let hash = crypto.hash(crypto.Sha1, bytes)
+  Id(hash:)
+}
+
+pub fn distance_to(a: Id, b: Id) -> Id {
+  do_distance_to(a.hash, b.hash, [])
+}
+
+fn do_distance_to(a, b, acc) -> Id {
+  case a, b {
+    <<>>, <<>> -> {
+      let distance = acc |> list.reverse |> bit_array.concat
+      Id(distance)
+    }
+    <<a_byte, a_rest:bits>>, <<b_byte, b_rest:bits>> -> {
+      let distance_byte = int.bitwise_exclusive_or(a_byte, b_byte)
+      do_distance_to(a_rest, b_rest, [<<distance_byte>>, ..acc])
+    }
+    _, _ ->
+      panic as {
+          "invalid id(s): " <> string.inspect(a) <> " | " <> string.inspect(b)
+        }
+  }
+}
+
+pub fn most_significant_set_bit(of id: Id) -> Int {
+  do_most_significant_set_bit(id.hash, 0)
+}
+
+fn do_most_significant_set_bit(bytes: BitArray, index: Int) -> Int {
+  case bytes {
+    <<0:8, rest:bits>> -> {
+      do_most_significant_set_bit(rest, index + 8)
+    }
+    <<1:1, _:bits>> -> {
+      index
+    }
+    <<0:1, 1:1, _:bits>> -> {
+      index + 1
+    }
+    <<0:2, 1:1, _:bits>> -> {
+      index + 2
+    }
+    <<0:3, 1:1, _:bits>> -> {
+      index + 3
+    }
+    <<0:4, 1:1, _:bits>> -> {
+      index + 4
+    }
+    <<0:5, 1:1, _:bits>> -> {
+      index + 6
+    }
+    <<0:6, 1:1, _:bits>> -> {
+      index + 6
+    }
+    <<0:7, 1:1, _:bits>> -> {
+      index + 7
+    }
+    _ -> 8 * id_length - 1
+  }
+}
+
+pub fn compare(self: Id, other: Id) -> Order {
+  bit_array.compare(self.hash, other.hash)
+}
