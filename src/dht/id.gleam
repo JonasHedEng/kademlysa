@@ -9,10 +9,18 @@ import gleam/string
 
 const id_length = 20
 
+/// An identifier used in the DHT network.
 pub opaque type Id {
   Id(hash: BitArray)
 }
 
+/// Creates an ID from a 20-byte hash.
+///
+/// Returns an error if the hash is not exactly 20 bytes long.
+///
+/// ```gleam
+/// let assert Ok(id) = from_hash(hash_bytes)
+/// ```
 pub fn from_hash(hash: BitArray) -> Result(Id, Nil) {
   case hash {
     <<_bytes:bytes-size(id_length)>> -> Ok(Id(hash:))
@@ -30,12 +38,22 @@ pub fn parse_hashed(hash: String) -> Result(Id, Nil) {
   bit_array.base16_decode(hash) |> result.try(from_hash)
 }
 
+/// Creates a new random ID using SHA-1 hash of random bytes.
+///
+/// ```gleam
+/// let id = new_random_id()
+/// ```
 pub fn new_random_id() {
   let bytes = crypto.strong_random_bytes(id_length)
   let hash = crypto.hash(crypto.Sha1, bytes)
   Id(hash:)
 }
 
+/// Calculates the XOR distance between two IDs.
+///
+/// ```gleam
+/// let distance = distance_to(id1, id2)
+/// ```
 pub fn distance_to(a: Id, b: Id) -> Id {
   do_distance_to(a.hash, b.hash, [])
 }
@@ -94,6 +112,7 @@ fn do_most_significant_set_bit(bytes: BitArray, index: Int) -> Int {
   }
 }
 
+/// Compares two IDs lexicographically.
 pub fn compare(self: Id, other: Id) -> Order {
   bit_array.compare(self.hash, other.hash)
 }

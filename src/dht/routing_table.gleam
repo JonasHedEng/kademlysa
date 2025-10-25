@@ -8,10 +8,16 @@ import gleam/result
 
 const number_of_buckets = 160
 
+/// A routing table for organizing contacts by distance in the DHT network.
 pub opaque type RoutingTable {
   RoutingTable(me: Contact, buckets: Dict(Int, Bucket))
 }
 
+/// Creates a new routing table for the given contact with the specified bucket size.
+///
+/// ```gleam
+/// let routing_table = new(my_contact, bucket_size: 20)
+/// ```
 pub fn new(me: Contact, bucket_size bucket_size: Int) -> RoutingTable {
   let buckets =
     list.range(0, to: number_of_buckets - 1)
@@ -21,14 +27,30 @@ pub fn new(me: Contact, bucket_size bucket_size: Int) -> RoutingTable {
   RoutingTable(me: me, buckets: buckets)
 }
 
-pub fn add_contact(routing_table: RoutingTable, contact: Contact) {
+/// Adds a contact to the routing table.
+///
+/// The contact is added to the appropriate bucket based on its distance from this node.
+/// Does nothing if the contact has the same ID as this node.
+///
+/// ```gleam
+/// let updated_table = add_contact(routing_table, contact)
+/// ```
+pub fn add_contact(
+  routing_table: RoutingTable,
+  contact: Contact,
+) -> RoutingTable {
   use <- bool.guard(routing_table.me.id == contact.id, routing_table)
   use bucket <- update_bucket(routing_table, contact.id)
 
   bucket.add_contact(bucket, contact)
 }
 
-pub fn remove_contact(routing_table: RoutingTable, id: Id) {
+/// Removes a contact with the given ID from the routing table.
+///
+/// ```gleam
+/// let updated_table = remove_contact(routing_table, contact_id)
+/// ```
+pub fn remove_contact(routing_table: RoutingTable, id: Id) -> RoutingTable {
   use bucket <- update_bucket(routing_table, id)
 
   bucket.remove_contact(bucket, id)
@@ -44,6 +66,14 @@ fn update_bucket(routing_table, id, f: fn(Bucket) -> Bucket) -> RoutingTable {
   RoutingTable(..routing_table, buckets:)
 }
 
+/// Finds the closest contacts to the target ID.
+///
+/// Returns up to the specified count of contacts, searching in adjacent buckets
+/// if the primary bucket doesn't contain enough contacts.
+///
+/// ```gleam
+/// let closest = find_closest_contacts(routing_table, target_id, 8)
+/// ```
 pub fn find_closest_contacts(
   routing_table,
   target: Id,
